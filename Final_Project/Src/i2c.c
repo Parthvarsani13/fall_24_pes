@@ -374,7 +374,6 @@ void welcome_print_oled(void) {
 	ssd1306_display_string("WELCOME TO PES PROJECT");
 	delay_ms(1000);
 	ssd1306_clear();
-
 }
 
 // Function to write a word or phrase on the OLED display

@@ -16,5 +16,5 @@
 ../Src/i2c.c:313:6:ssd1306_next_line	3
 ../Src/i2c.c:328:6:display_temperature	7
 ../Src/i2c.c:372:6:welcome_print_oled	1
-../Src/i2c.c:381:6:write_on_oled	1
-../Src/i2c.c:387:6:oled_command_handler	12
+../Src/i2c.c:380:6:write_on_oled	1
+../Src/i2c.c:386:6:oled_command_handler	12
