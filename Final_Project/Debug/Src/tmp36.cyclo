@@ -1,0 +1,3 @@
+../Src/tmp36.c:10:6:ADC_Init	3
+../Src/tmp36.c:30:10:ADC_Read	2
+../Src/tmp36.c:37:7:Calculate_Temperature	1

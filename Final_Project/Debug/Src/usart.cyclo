@@ -1,0 +1,9 @@
+../CMSIS/core_cm0.h:623:22:__NVIC_EnableIRQ	2
+../CMSIS/core_cm0.h:732:22:__NVIC_SetPriority	2
+../Src/usart.c:25:6:USART2_init	1
+../Src/usart.c:79:6:USART2_IRQHandler	4
+../Src/usart.c:111:6:USART2_Write	4
+../Src/usart.c:136:6:USART2_str	2
+../Src/usart.c:147:6:USART2_Read	2
+../Src/usart.c:162:5:__io_putchar	1
+../Src/usart.c:171:5:__io_getchar	1

@@ -1,0 +1,9 @@
+../CMSIS/core_cm0.h:623:22:__NVIC_EnableIRQ	16	static,ignoring_inline_asm
+../CMSIS/core_cm0.h:732:22:__NVIC_SetPriority	24	static
+../Src/usart.c:25:6:USART2_init	8	static
+../Src/usart.c:79:6:USART2_IRQHandler	16	static,ignoring_inline_asm
+../Src/usart.c:111:6:USART2_Write	32	static
+../Src/usart.c:136:6:USART2_str	16	static
+../Src/usart.c:147:6:USART2_Read	16	static
+../Src/usart.c:162:5:__io_putchar	16	static
+../Src/usart.c:171:5:__io_getchar	8	static
