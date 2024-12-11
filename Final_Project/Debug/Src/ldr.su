@@ -1,3 +1,0 @@
-../Src/ldr.c:8:6:LDR_Init	8	static
-../Src/ldr.c:31:10:LDR_Read	16	static
-../Src/ldr.c:51:6:check_light_and_play_buzzer	24	static

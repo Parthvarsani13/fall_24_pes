@@ -1,5 +1,5 @@
 ../Src/command.c:37:6:print_menu	1
-../Src/command.c:57:5:is_valid_hex_address	11
-../Src/command.c:82:6:process_command	7
-../Src/command.c:124:6:handle_command	11
-../Src/command.c:172:6:to_uppercase	3
+../Src/command.c:62:5:is_valid_hex_address	11
+../Src/command.c:89:6:process_command	7
+../Src/command.c:140:6:handle_command	11
+../Src/command.c:189:6:to_uppercase	3

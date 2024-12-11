@@ -4,7 +4,7 @@
  *          and integration with system I/O functions (putchar and getchar)
  *          for communication with the Nucleo board over USART.
  * @author  Parth Varsani
- * @date    November 12th, 2024
+ * @date    December 11th, 2024
  */
 
 // Standard Library Includes

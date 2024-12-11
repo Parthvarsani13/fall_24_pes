@@ -1,7 +1,7 @@
-../Src/circular_buffer.c:21:6:cbfifo_init	16	static
-../Src/circular_buffer.c:37:8:cbfifo_enqueue	32	static,ignoring_inline_asm
-../Src/circular_buffer.c:82:8:cbfifo_dequeue	32	static,ignoring_inline_asm
-../Src/circular_buffer.c:121:8:cbfifo_length	16	static
-../Src/circular_buffer.c:132:8:cbfifo_capacity	16	static
-../Src/circular_buffer.c:143:6:cbfifo_is_full	16	static
-../Src/circular_buffer.c:154:6:cbfifo_is_empty	16	static
+../Src/circular_buffer.c:34:6:cbfifo_init	16	static
+../Src/circular_buffer.c:55:8:cbfifo_enqueue	32	static,ignoring_inline_asm
+../Src/circular_buffer.c:104:8:cbfifo_dequeue	32	static,ignoring_inline_asm
+../Src/circular_buffer.c:142:8:cbfifo_length	16	static
+../Src/circular_buffer.c:153:8:cbfifo_capacity	16	static
+../Src/circular_buffer.c:164:6:cbfifo_is_full	16	static
+../Src/circular_buffer.c:175:6:cbfifo_is_empty	16	static

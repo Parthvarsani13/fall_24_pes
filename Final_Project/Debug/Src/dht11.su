@@ -1,8 +1,0 @@
-../Src/dht11.c:11:6:dht11_gpio_init	8	static
-../Src/dht11.c:27:6:dht11_i2c_start	8	static
-../Src/dht11.c:34:6:dht11_i2c_stop	8	static
-../Src/dht11.c:40:6:dht11_i2c_write_byte	24	static
-../Src/dht11.c:58:9:dht11_i2c_read_bit	16	static
-../Src/dht11.c:74:9:dht11_i2c_read_byte	24	static
-../Src/dht11.c:82:6:dht11_read_data	40	static
-../Src/dht11.c:120:9:dht11_scan_address	16	static

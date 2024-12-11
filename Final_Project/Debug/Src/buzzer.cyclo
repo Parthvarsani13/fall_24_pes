@@ -1,3 +1,0 @@
-../Src/buzzer.c:11:6:delay_ms	2
-../Src/buzzer.c:17:6:buzzer_gpio_init	1
-../Src/buzzer.c:34:6:play_buzzer	2

@@ -1,17 +1,29 @@
-#include "stm32f0xx.h"  // Include STM32F0 header file for device specific functions
-#include "i2c.h"
-#include <string.h>
-#include <stdio.h>
-#include "buzzer.h"
-#include "command.h"
-#include "usart.h"
-#include "led.h"
+/**
+ * @file i2c.c
+ * @brief This file contains functions for controlling the SSD1306 OLED display over I2C.
+ *        It includes functions for initialization, sending commands, data, and rendering characters.
+ *
+ * @author Parth Varsani
+ * @date Decembeer 11th, 2024
+ * @version 1.0
+ */
+
+#include "stm32f0xx.h"  // Include STM32F0 header for device-specific functions
+#include "i2c.h"         // Include custom I2C header file
+#include <string.h>      // Standard library for string manipulation
+#include <stdio.h>       // Standard library for input/output operations
+#include "delay.h"       // Include custom delay functions
+#include "command.h"     // Include custom command functions
+#include "usart.h"       // Include USART functions for serial communication
+#include "led.h"         // Include LED control functions
 
 // Define GPIO pins for SDA and SCL (PA9 and PA10 in this example)
 #define I2C_SDA_PIN   GPIOA->ODR  // Output Data Register for SDA
 #define I2C_SCL_PIN   GPIOA->ODR  // Output Data Register for SCL
 #define I2C_SDA_MASK  (1 << 9)    // Mask for PA9 (SDA)
 #define I2C_SCL_MASK  (1 << 10)   // Mask for PA10 (SCL)
+#define FONT_WIDTH 5   // Width of each character
+#define FONT_HEIGHT 7  // Height of each character
 
 // OLED initialization commands
 const uint8_t SSD1306_Init_Cmds[] = { 0xAE, // Display off
@@ -89,9 +101,10 @@ const uint8_t font6x8[10][6] = { { 0x3F, 0x24, 0x24, 0x24, 0x3F, 0x00 }, // 0
 		{ 0x3F, 0x24, 0x3F, 0x04, 0x3F, 0x00 }  // 9
 };
 
-#define FONT_WIDTH 5   // Width of each character
-#define FONT_HEIGHT 7  // Height of each character
-// Function to initialize the GPIO pins for SDA and SCL
+/**
+ * @brief  Initializes the GPIO pins for I2C communication (SDA and SCL).
+ * @retval None
+ */
 void gpio_init(void) {
 	// Enable GPIOA clock (for PA9 and PA10)
 	RCC->AHBENR |= RCC_AHBENR_GPIOAEN;
@@ -102,12 +115,19 @@ void gpio_init(void) {
 	GPIOA->OSPEEDR |= (GPIO_OSPEEDR_OSPEEDR9 | GPIO_OSPEEDR_OSPEEDR10); // High speed
 }
 
+/**
+ * @brief  Provides a delay by iterating a fixed number of times.
+ * @retval None
+ */
 void i2c_delay(void) {
 	for (volatile int i = 0; i < 100; i++)
 		;
 }
 
-// Function to generate the I2C start condition
+/**
+ * @brief  Generates the I2C start condition.
+ * @retval None
+ */
 void i2c_start(void) {
 	I2C_SDA_PIN |= I2C_SDA_MASK;  // SDA high
 	I2C_SCL_PIN |= I2C_SCL_MASK;  // SCL high
@@ -117,16 +137,23 @@ void i2c_start(void) {
 	I2C_SCL_PIN &= ~I2C_SCL_MASK; // SCL low
 }
 
-// Function to generate the I2C stop condition
+/**
+ * @brief  Generates an I2C stop condition to release the bus.
+ * @retval None
+ */
 void i2c_stop(void) {
-	I2C_SDA_PIN &= ~I2C_SDA_MASK; // SDA low
-	I2C_SCL_PIN |= I2C_SCL_MASK;  // SCL high
-	i2c_delay();
-	I2C_SDA_PIN |= I2C_SDA_MASK;  // SDA high
-	i2c_delay();
+	I2C_SDA_PIN &= ~I2C_SDA_MASK;  // Set SDA low to signal stop condition
+	I2C_SCL_PIN |= I2C_SCL_MASK;   // Set SCL high
+	i2c_delay();                   // Small delay for timing
+	I2C_SDA_PIN |= I2C_SDA_MASK;   // Set SDA high to complete stop condition
+	i2c_delay();                   // Small delay for timing
 }
 
-// Function to write a byte to I2C bus
+/**
+ * @brief  Writes a single byte of data to the I2C bus.
+ * @param  data: The byte of data to be sent.
+ * @retval None
+ */
 void i2c_write_byte(uint8_t data) {
 	uint8_t i;
 
@@ -137,78 +164,96 @@ void i2c_write_byte(uint8_t data) {
 		else
 			I2C_SDA_PIN &= ~I2C_SDA_MASK; // Set SDA to 0
 
-		I2C_SCL_PIN |= I2C_SCL_MASK;  // Clock high
-		i2c_delay();
-		I2C_SCL_PIN &= ~I2C_SCL_MASK; // Clock low
-
-		data <<= 1; // Shift left to prepare the next bit
+		I2C_SCL_PIN |= I2C_SCL_MASK;  // Set SCL high (clock the bit out)
+		i2c_delay();                  // Small delay for timing
+		I2C_SCL_PIN &= ~I2C_SCL_MASK; // Set SCL low
+		data <<= 1;                   // Shift left to prepare the next bit
 	}
 
-	// Release SDA to check for ACK
-	I2C_SDA_PIN |= I2C_SDA_MASK;
-	I2C_SCL_PIN |= I2C_SCL_MASK;  // Clock high
-	i2c_delay();
-	I2C_SCL_PIN &= ~I2C_SCL_MASK; // Clock low
+	// Release SDA to check for ACK (Acknowledgement)
+	I2C_SDA_PIN |= I2C_SDA_MASK;   // Release SDA
+	I2C_SCL_PIN |= I2C_SCL_MASK;   // Set SCL high
+	i2c_delay();                   // Small delay for timing
+	I2C_SCL_PIN &= ~I2C_SCL_MASK;  // Set SCL low
 }
 
-// Function to read a byte from I2C bus
+/**
+ * @brief  Reads a single byte of data from the I2C bus.
+ * @param  ack: Acknowledgement flag (1 = ACK, 0 = NACK).
+ * @retval The byte of data read from the I2C bus.
+ */
 uint8_t i2c_read_byte(uint8_t ack) {
 	uint8_t data = 0, i;
 
 	// Release SDA (set it to input) to read data
 	I2C_SDA_PIN |= I2C_SDA_MASK;
 
+	// Read 8 bits from SDA
 	for (i = 0; i < 8; i++) {
-		I2C_SCL_PIN |= I2C_SCL_MASK;  // Clock high
+		I2C_SCL_PIN |= I2C_SCL_MASK;  // Set SCL high (clock for reading)
 		data = (data << 1) | ((I2C_SDA_PIN & I2C_SDA_MASK) ? 1 : 0); // Read SDA
-		I2C_SCL_PIN &= ~I2C_SCL_MASK; // Clock low
+		I2C_SCL_PIN &= ~I2C_SCL_MASK; // Set SCL low
 	}
 
-	// Send ACK or NACK
+	// Send ACK or NACK based on the ack parameter
 	if (ack)
 		I2C_SDA_PIN &= ~I2C_SDA_MASK;  // ACK (SDA low)
 	else
 		I2C_SDA_PIN |= I2C_SDA_MASK;   // NACK (SDA high)
 
-	I2C_SCL_PIN |= I2C_SCL_MASK;  // Clock high
-	I2C_SCL_PIN &= ~I2C_SCL_MASK; // Clock low
-	I2C_SDA_PIN |= I2C_SDA_MASK;  // Release SDA
+	I2C_SCL_PIN |= I2C_SCL_MASK;   // Set SCL high to send ACK/NACK
+	I2C_SCL_PIN &= ~I2C_SCL_MASK;  // Set SCL low
+	I2C_SDA_PIN |= I2C_SDA_MASK;  // Release SDA for the next byte
 
-	return data;
+	return data;  // Return the received byte
 }
 
-// Function to send a command to the SSD1306
+/**
+ * @brief  Sends a command to the SSD1306 OLED display.
+ * @param  command: The command byte to be sent.
+ * @retval None
+ */
 void ssd1306_send_command(uint8_t command) {
-	i2c_start();  // Start condition
-	i2c_write_byte(SSD1306_ADDR);  // Write command address
-	i2c_write_byte(SSD1306_CMD);   // Command mode
-	i2c_write_byte(command);       // Send the command
-	i2c_stop();  // Stop condition
+	i2c_start();                      // Generate I2C start condition
+	i2c_write_byte(SSD1306_ADDR);      // Write SSD1306 address
+	i2c_write_byte(SSD1306_CMD);       // Write command mode byte
+	i2c_write_byte(command);           // Send the command byte
+	i2c_stop();                        // Generate I2C stop condition
 }
 
-// Function to send data to the SSD1306
+/**
+ * @brief  Sends data to the SSD1306 OLED display.
+ * @param  data: The data byte to be sent.
+ * @retval None
+ */
 void ssd1306_send_data(uint8_t data) {
-	i2c_start();  // Start condition
-	i2c_write_byte(SSD1306_ADDR);  // Write command address
-	i2c_write_byte(SSD1306_DATA);  // Data mode
-	i2c_write_byte(data);          // Send data byte
-	i2c_stop();  // Stop condition
+	i2c_start();                      // Generate I2C start condition
+	i2c_write_byte(SSD1306_ADDR);      // Write SSD1306 address
+	i2c_write_byte(SSD1306_DATA);      // Write data mode byte
+	i2c_write_byte(data);              // Send the data byte
+	i2c_stop();                        // Generate I2C stop condition
 }
 
-// Function to initialize the SSD1306 OLED display
+/**
+ * @brief  Initializes the SSD1306 OLED display by sending initialization commands.
+ * @retval None
+ */
 void ssd1306_init(void) {
 	uint8_t i;
 
 	// Initialize I2C (using gpio_init from previous I2C setup)
 	gpio_init();
 
-	// Send initialization commands to the SSD1306
+	// Send each initialization command to SSD1306
 	for (i = 0; i < sizeof(SSD1306_Init_Cmds); i++) {
-		ssd1306_send_command(SSD1306_Init_Cmds[i]);
+		ssd1306_send_command(SSD1306_Init_Cmds[i]);  // Send each command
 	}
 }
 
-// Function to clear the screen
+/**
+ * @brief  Function to clear the screen.
+ * @retval None
+ */
 void ssd1306_clear(void) {
 	uint8_t i, j;
 
@@ -224,6 +269,10 @@ void ssd1306_clear(void) {
 	}
 }
 
+/**
+ * @brief  Function to write the char on the screen.
+ * @retval None
+ */
 void ssd1306_write_char(char c) {
 	// Check if character is a printable character (ASCII 32-126)
 	if (c < 32 || c > 126) {
@@ -232,20 +281,18 @@ void ssd1306_write_char(char c) {
 
 	// Calculate the index for the font5x7 array
 	uint8_t char_index = c - 32;  // ASCII ' ' (space) is the first character
-	//printf("\r\nCharacter: %c, Index: %d\n", c, char_index);  // Debug print
 
 	// Loop through each byte of the character
 	for (uint8_t i = 0; i < 5; i++) {  // 5 bytes per character
-		//printf("\r\nSending Data: 0x%02X\n", font5x7[char_index][i]); // Debug print
-
 		ssd1306_send_data(font5x7[char_index][i]);
 	}
 
-	// After each character, write a small space (1 pixel gap between characters)
-	// ssd1306_send_data(0x00);  // Empty column for space
 }
 
-// Write a single number
+/**
+ * @brief  Write a single number.
+ * @retval None
+ */
 void ssd1306_write_number(uint8_t number, uint8_t page, uint8_t col) {
 	if (number > 9)
 		return; // Only 0-9 are valid
@@ -259,7 +306,11 @@ void ssd1306_write_number(uint8_t number, uint8_t page, uint8_t col) {
 	}
 	ssd1306_send_data(0x00); // Add a blank column for spacing
 }
-// Function to write a string to the display
+
+/**
+ * @brief  Function to write a string to the display.
+ * @retval None
+ */
 void ssd1306_write_string(const char *str) {
 	while (*str) {
 		ssd1306_write_char(*str);
@@ -267,6 +318,10 @@ void ssd1306_write_string(const char *str) {
 	}
 }
 
+/**
+ * @brief  Function to display a string on the display.
+ * @retval None
+ */
 void ssd1306_display_string(char *str) {
 	while (*str) {
 		char c = *str;
@@ -299,6 +354,10 @@ void ssd1306_display_string(char *str) {
 	}
 }
 
+/**
+ * @brief  Function to set cursor on the display.
+ * @retval None
+ */
 void ssd1306_set_cursor(uint8_t page, uint8_t column) {
 
 	// Set the page address (row)
@@ -309,7 +368,10 @@ void ssd1306_set_cursor(uint8_t page, uint8_t column) {
 	ssd1306_send_command(0x10 | (column >> 4));   // Higher nibble
 }
 
-// Function to move to the next line (if necessary)
+/**
+ * @brief  Function to move to the next line.
+ * @retval None
+ */
 void ssd1306_next_line(void) {
 	static uint8_t current_page = 0;
 	static uint8_t current_column = 0;
@@ -325,11 +387,14 @@ void ssd1306_next_line(void) {
 	ssd1306_set_cursor(current_page, current_column);
 }
 
+/**
+ * @brief  Function to display the temperature.
+ * @retval None
+ */
 void display_temperature(int temperature) {
 	// Clear the OLED
 	ssd1306_clear();
 	ssd1306_set_cursor(0, 0);
-// 	i2c_delay();
 
 	char temp_str[8]; // String to hold temperature (e.g., "25")
 	snprintf(temp_str, sizeof(temp_str), "%d", temperature); // Format temperature as string
@@ -369,78 +434,83 @@ void display_temperature(int temperature) {
 	ssd1306_clear();
 }
 
+/**
+ * @brief  Function to display a welcome message on the OLED screen.
+ * @retval None
+ */
 void welcome_print_oled(void) {
-	ssd1306_clear();
-	ssd1306_display_string("WELCOME TO PES PROJECT");
-	delay_ms(1000);
-	ssd1306_clear();
+	ssd1306_clear();  // Clear the display to ensure no residual data
+	ssd1306_display_string("WELCOME TO PES PROJECT"); // Display the welcome message
+	delay_ms(1000);  // Wait for 1 second to show the message
+	ssd1306_clear();  // Clear the display after the message is shown
 }
 
-// Function to write a word or phrase on the OLED display
+/**
+ * @brief  Function to write a user-defined message on the OLED display.
+ * @retval None
+ */
 void write_on_oled(char *message) {
-	ssd1306_clear(); // Clear the display before printing new content
-	ssd1306_set_cursor(0, 0); // Set cursor to the top-left corner
-	ssd1306_display_string(message); // Write the user's message
+	ssd1306_clear();  // Clear the display before writing a new message
+	ssd1306_set_cursor(0, 0); // Set cursor position to the top-left corner (page 0, column 0)
+	ssd1306_display_string(message);  // Write the user's message on the display
 }
 
+/**
+ * @brief  Function to handle user input from USART and display it on the OLED.
+ * @retval None
+ */
 void oled_command_handler(void) {
+	char input_buffer[32]; // Buffer to store the user input (maximum 32 characters)
+	uint8_t index = 0;  // Index to track the position in the input buffer
+	char ch;  // Variable to store the character read from USART
 
-	char input_buffer[32]; // Buffer to hold user input
-	uint8_t index = 0;
-	char ch;
-
-	// Prompt the user
+	// Prompt the user for input
 	USART2_str("\rEnter the message to display on OLED: ");
 
-	// Clear the input buffer
+	// Clear the input buffer before starting
 	memset(input_buffer, 0, sizeof(input_buffer));
 
-	// Wait for user input
+	// Loop to read characters from USART until enter key is pressed
 	while (1) {
-		ch = USART2_Read(); // Read a character from USART
+		ch = USART2_Read();  // Read a character from USART
 
-		// Echo the character back for user feedback
+		// Echo the character back to the user (for feedback)
 		if (ch != '\r' && ch != '\n') {
-			USART2_Write(ch); // Echo the character back
+			USART2_Write(ch);  // Write the character back to the console
 		}
 
-		// Handle enter key (end of input)
+		// If enter key is pressed, break the loop to stop input
 		if (ch == '\n' || ch == '\r') {
 			break;
 		}
 
-		// Handle backspace (if terminal sends '\b' or ASCII 127)
+		// Handle backspace: erase the last character from the input
 		if ((ch == '\b' || ch == 127) && index > 0) {
-			USART2_str("\b \b"); // Erase last character visually
-			index--;             // Adjust index
-			input_buffer[index] = '\0'; // Null-terminate
-			continue;
+			USART2_str("\b \b");  // Visually erase the last character
+			index--;  // Adjust the index to point to the previous character
+			input_buffer[index] = '\0'; // Null-terminate the string after removal
+			continue;  // Skip the rest of the loop and wait for next input
 		}
 
-		// Append character to buffer if within bounds
+		// Append the character to the buffer if it's a printable ASCII character
 		if (index < sizeof(input_buffer) - 1 && ch >= 32 && ch <= 126) {
-			// Only store printable ASCII characters
-			input_buffer[index++] = ch;
-			input_buffer[index] = '\0'; // Null-terminate
+			input_buffer[index++] = ch;  // Store the character in the buffer
+			input_buffer[index] = '\0';  // Null-terminate the string
 		}
 	}
 
-	// Check if the input buffer is empty
+	// Check if the input buffer is empty (no message entered)
 	if (strlen(input_buffer) == 0) {
 		USART2_str("\r\nNo message entered. Exiting handler.\n");
-		return;
+		return;  // Exit the function if no message was entered
 	}
 
-	// Convert to uppercase (if needed)
+	// Convert the input string to uppercase (if needed)
 	to_uppercase(input_buffer);
 
-//	ssd1306_clear();
-//	ssd1306_set_cursor(3, 0);
-
-	// Display the string on the OLED
-	ssd1306_display_string(input_buffer); // Call the OLED display function
+	// Display the entered message on the OLED
+	ssd1306_display_string(input_buffer); // Call the function to display the string on OLED
 	USART2_str("\r\nMessage displayed on OLED: ");
-	USART2_str(input_buffer); // Confirm the message
+	USART2_str(input_buffer);  // Confirm the message on the console
 	USART2_str("\r\n");
 }
-

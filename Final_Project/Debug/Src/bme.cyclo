@@ -1,6 +1,0 @@
-../Src/bme.c:14:6:bme_gpio_init	1
-../Src/bme.c:34:6:bme_i2c_start	1
-../Src/bme.c:41:6:bme_i2c_stop	1
-../Src/bme.c:47:6:bme_i2c_write_byte	3
-../Src/bme.c:69:9:bme_i2c_read_byte	3
-../Src/bme.c:94:10:bme688_read_temperature	2

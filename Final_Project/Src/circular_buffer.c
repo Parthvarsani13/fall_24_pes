@@ -1,22 +1,35 @@
 /**
  * @file    cbfifo.c
  * @brief   Circular Buffer FIFO Implementation
- * @author  Parth Varsani
- * @date    November 12th, 2024
- * @ref     Reference for head and tail operations are taken from Professor's week-5 ppt
  *
+ *          This file implements the functions to interact with a circular buffer
+ *          FIFO (First In First Out) structure. The functions include initialization,
+ *          enqueueing, dequeueing, checking buffer status, and retrieving buffer
+ *          properties such as length and capacity. The FIFO operates in a circular
+ *          manner where the head and tail pointers wrap around when they reach the
+ *          buffer's boundaries.
+ *
+ * @version 1.0
+ * @date    December 11th, 2024
+ * @author  Parth Varsani
+ * @ref     Reference for head and tail operations are taken from Professor's week-5 ppt
  */
 
-// Default System Library
-#include <stddef.h>
-#include <stdint.h>
+#include <stddef.h>   /**< Standard library header for size_t and NULL */
+#include <stdint.h>   /**< Standard library header for integer types (uint8_t, uint16_t, etc.) */
 
-// Private Library
-#include "stm32f091xc.h"
-#include "circular_buffer.h"
+#include "stm32f091xc.h"   /**< STM32F091 microcontroller specific definitions */
+#include "circular_buffer.h"   /**< Circular buffer data structure and function declarations */
 
-/*
- * cbfifo_init - Initializes the circular buffer.
+/**
+ * @brief   Initializes the circular buffer.
+ *
+ *          This function initializes the buffer structure by setting the head,
+ *          tail, and length values to 0, indicating an empty buffer.
+ *
+ * @param   cb Pointer to the circular buffer structure to be initialized.
+ *
+ * @return  None
  */
 void cbfifo_init(cbfifo_t *cb) {
 	cb->head = 0;
@@ -24,132 +37,140 @@ void cbfifo_init(cbfifo_t *cb) {
 	cb->length = 0;
 }
 
-/*
- * cbfifo_enqueue - Enqueues data into the FIFO
+/**
+ * @brief   Enqueues data into the FIFO buffer.
  *
- * @param buf - Pointer to the circular buffer
- * @param data - Pointer to the data to be added to the buffer
- * @param nbyte - Number of bytes to enqueue
+ *          This function adds data into the buffer, starting at the head pointer.
+ *          If there is not enough space in the buffer, it limits the amount of
+ *          data added. It ensures atomicity by disabling and enabling interrupts
+ *          during the operation.
  *
- * @return The number of bytes successfully enqueued, or an error code if
- *         there is an issue (e.g., buffer is full or data is NULL).
+ * @param   buf Pointer to the circular buffer.
+ * @param   data Pointer to the data to be added to the buffer.
+ * @param   nbyte Number of bytes to enqueue.
+ *
+ * @return  The number of bytes successfully enqueued, or an error code if the buffer
+ *          is full or the data is invalid.
  */
 size_t cbfifo_enqueue(cbfifo_t *buf, void *data, size_t nbyte) {
-
-	// Disable the global interrupt to interfere
+	// Disable interrupts to ensure atomicity of the operation
 	__disable_irq();
 
-	// Error checks:- if FIFO is invalid or data is NULL, no enqueueing allowed
+	// Error checks: invalid buffer or data, or full buffer
 	if (!buf || !data || nbyte == 0 || buf->length == FIFO_CAPACITY) {
-		// Enable the global interrupt
+		// Re-enable interrupts before returning
 		__enable_irq();
-		return ERROR_BUF_NULL;  	// Buffer is full or invalid
+		return ERROR_BUF_NULL; // Return error code for invalid buffer or full buffer
 	}
 
-	// Calculate how much space is available in the buffer
+	// Calculate available space in the buffer
 	size_t available_space = FIFO_CAPACITY - buf->length;
 
-	// If nbyte exceeds the available space, limit it to available space
+	// Limit the number of bytes to the available space
 	if (nbyte > available_space) {
 		nbyte = available_space;
 	}
 
-	// Add data byte by byte to the buffer
+	// Add data byte by byte into the buffer, wrapping around when necessary
 	for (size_t i = 0; i < nbyte; i++) {
 		buf->cbfifo[buf->head] = ((uint8_t*) data)[i];
-		buf->head = (buf->head + 1) & (FIFO_CAPACITY - 1); // Wrap around
+		buf->head = (buf->head + 1) & (FIFO_CAPACITY - 1); // Wrap around using bitwise AND
 	}
 
-	// Update buffer length
+	// Update the buffer length
 	buf->length += nbyte;
 
-	// Enable the global interrupt
+	// Re-enable interrupts
 	__enable_irq();
 
 	return nbyte;
 }
 
-/*
- * cbfifo_dequeue - Dequeues data from the FIFO
+/**
+ * @brief   Dequeues data from the FIFO buffer.
  *
- * @param buf - Pointer to the circular buffer
- * @param data - Pointer to the buffer where the dequeued data will be stored
- * @param nbyte - Number of bytes to dequeue
+ *          This function removes data from the buffer, starting at the tail pointer.
+ *          If there is not enough data in the buffer, it limits the amount of data
+ *          returned. It ensures atomicity by disabling and enabling interrupts
+ *          during the operation.
  *
- * @return The number of bytes successfully dequeued, or an error code if
- *         there is an issue (e.g., buffer is empty or data is NULL).
+ * @param   buf Pointer to the circular buffer.
+ * @param   data Pointer to the buffer where the dequeued data will be stored.
+ * @param   nbyte Number of bytes to dequeue.
+ *
+ * @return  The number of bytes successfully dequeued, or an error code if the buffer
+ *          is empty or the data is invalid.
  */
 size_t cbfifo_dequeue(cbfifo_t *buf, void *data, size_t nbyte) {
-	// Disable the global interrupt to interfere
+	// Disable interrupts to ensure atomicity of the operation
 	__disable_irq();
 
-	// Error check: if FIFO is invalid or no data available
+	// Error check: invalid buffer or empty buffer
 	if (!buf || !data || nbyte == 0 || buf->length == 0) {
-		// Enable the global interrupt
+		// Re-enable interrupts before returning
 		__enable_irq();
-
-		return ERROR_BUF_NULL;  // Empty or invalid buffer
+		return ERROR_BUF_NULL;  // Return error code for empty or invalid buffer
 	}
 
-	// If nbyte exceeds available data, limit to the available data
+	// Limit nbyte to the available data in the buffer
 	if (nbyte > buf->length) {
 		nbyte = buf->length;
 	}
 
-	// Dequeue data byte by byte from the buffer
+	// Remove data byte by byte from the buffer, wrapping around when necessary
 	for (size_t i = 0; i < nbyte; i++) {
 		((uint8_t*) data)[i] = buf->cbfifo[buf->tail];
-		buf->tail = (buf->tail + 1) & (FIFO_CAPACITY - 1); // Wrap around
+		buf->tail = (buf->tail + 1) & (FIFO_CAPACITY - 1); // Wrap around using bitwise AND
 	}
 
-	// Update buffer length
+	// Update the buffer length
 	buf->length -= nbyte;
 
-	// Enable the global interrupt
+	// Re-enable interrupts
 	__enable_irq();
 
 	return nbyte;
 }
 
-/*
- * cbfifo_length - Returns the number of bytes currently in the FIFO
+/**
+ * @brief   Returns the number of bytes currently in the FIFO buffer.
  *
- * @param buf - Pointer to the circular buffer
+ * @param   buf Pointer to the circular buffer.
  *
- * @return The number of bytes currently in the FIFO.
+ * @return  The number of bytes currently in the FIFO buffer.
  */
 size_t cbfifo_length(cbfifo_t *buf) {
 	return buf->length;
 }
 
-/*
- * cbfifo_capacity - Returns the capacity of the FIFO
+/**
+ * @brief   Returns the total capacity of the FIFO buffer.
  *
- * @param buf - Pointer to the circular buffer
+ * @param   buf Pointer to the circular buffer.
  *
- * @return The total capacity of the FIFO.
+ * @return  The total capacity of the FIFO buffer (FIFO_CAPACITY).
  */
 size_t cbfifo_capacity(cbfifo_t *buf) {
 	return FIFO_CAPACITY;
 }
 
-/*
- * cbfifo_is_full - Returns whether the FIFO is full
+/**
+ * @brief   Returns whether the FIFO buffer is full.
  *
- * @param buf - Pointer to the circular buffer
+ * @param   buf Pointer to the circular buffer.
  *
- * @return True if the buffer is full, false otherwise.
+ * @return  True if the buffer is full, false otherwise.
  */
 bool cbfifo_is_full(cbfifo_t *buf) {
 	return buf->length == FIFO_CAPACITY;
 }
 
-/*
- * cbfifo_is_empty - Returns whether the FIFO is empty
+/**
+ * @brief   Returns whether the FIFO buffer is empty.
  *
- * @param buf - Pointer to the circular buffer
+ * @param   buf Pointer to the circular buffer.
  *
- * @return True if the buffer is empty, false otherwise.
+ * @return  True if the buffer is empty, false otherwise.
  */
 bool cbfifo_is_empty(cbfifo_t *buf) {
 	return buf->length == 0;
