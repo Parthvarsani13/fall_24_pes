@@ -5,10 +5,13 @@
  *          This file contains the main function, which initializes
  *          the hardware and enters the main application loop.
  *          The application processes user commands and interacts
- *          with connected peripherals such as LED, DHT11, and an OLED display.
+ *          with connected peripherals such as LED, TMP36, and an OLED display.
  *
  * @author  Parth Varsani
  * @date    December 11th, 2024
+ * @ref		-> Circular Buffer & UART functions are taken from Existing Assignment 6 of PES
+ * 			-> Used I2C Bit banging to communicate with SSD1306
+ * 			-> Took help of AI Tool to generate good comments for header & source files
  */
 
 // Standard Library Includes
