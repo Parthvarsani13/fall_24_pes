@@ -42,7 +42,7 @@ void print_menu(void) {
 	printf("|       Please select an option:        |\r\n");
 	printf("|                                       |\r\n");
 	printf("|  +---------------------------------+  |\r\n");
-	printf("|  | 'temp'   : Temperature C & F    |  |\r\n");
+	printf("|  | 'temp'   : Temperature C        |  |\r\n");
 	printf("|  | 'test'   : Test all Options     |  |\r\n");
 	printf("|  | 'help'   : List Options         |  |\r\n");
 	printf("|  +---------------------------------+  |\r\n");

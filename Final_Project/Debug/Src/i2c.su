@@ -14,7 +14,7 @@
 ../Src/i2c.c:325:6:ssd1306_display_string	32	static
 ../Src/i2c.c:361:6:ssd1306_set_cursor	16	static
 ../Src/i2c.c:375:6:ssd1306_next_line	8	static
-../Src/i2c.c:394:6:display_temperature	40	static
-../Src/i2c.c:441:6:welcome_print_oled	8	static
-../Src/i2c.c:452:6:write_on_oled	16	static
-../Src/i2c.c:462:6:oled_command_handler	56	static
+../Src/i2c.c:394:6:display_temperature	24	static
+../Src/i2c.c:427:6:welcome_print_oled	8	static
+../Src/i2c.c:438:6:write_on_oled	16	static
+../Src/i2c.c:448:6:oled_command_handler	56	static

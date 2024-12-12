@@ -396,41 +396,27 @@ void display_temperature(int temperature) {
 	ssd1306_clear();
 	ssd1306_set_cursor(0, 0);
 
-	char temp_str[8]; // String to hold temperature (e.g., "25")
+	char temp_str[4]; // String to hold temperature (e.g., "25")
 	snprintf(temp_str, sizeof(temp_str), "%d", temperature); // Format temperature as string
+
+	// Calculate the width of the temperature string
+	uint8_t temp_str_width = 0;
+	for (uint8_t i = 0; temp_str[i] != '\0'; i++) {
+		temp_str_width += 6; // Assuming each digit is 6 pixels wide
+	}
 
 	uint8_t col = 0; // Starting column
 	for (uint8_t i = 0; temp_str[i] != '\0'; i++) {
 		if (temp_str[i] >= '0' && temp_str[i] <= '9') {
-			ssd1306_write_number(temp_str[i] - '0', 0, col); // Write number on page 1
+			ssd1306_write_number(temp_str[i] - '0', 2, col); // Write number on page 1
 		}
 		col += 6; // Move to the next position
 	}
 
-	delay_ms(50);
-	ssd1306_clear();
-	ssd1306_set_cursor(0, 1);
-	ssd1306_display_string("C");
-	delay_ms(50);
-	ssd1306_clear();
-
-	float temp_f = (((temperature * 9) / 5) + 32);
-
-	snprintf(temp_str, sizeof(temp_str), "%d", (int) temp_f); // Format temperature as string
-
-	col = 0; // Starting column
-	for (uint8_t i = 0; temp_str[i] != '\0'; i++) {
-		if (temp_str[i] >= '0' && temp_str[i] <= '9') {
-			ssd1306_write_number(temp_str[i] - '0', 0, col); // Write number on page 1
-		}
-		col += 6; // Move to the next position
-	}
-	delay_ms(50);
-	ssd1306_clear();
-
-	ssd1306_set_cursor(0, 0);
-	ssd1306_display_string("F");
-	delay_ms(50);
+	// Display "CELCIUS" below the temperature
+	ssd1306_set_cursor(2,10); // Next the text
+	ssd1306_display_string(" CELCIUS");
+	delay_ms(500);
 	ssd1306_clear();
 }
 
