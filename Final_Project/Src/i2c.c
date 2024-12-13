@@ -347,7 +347,6 @@ void ssd1306_display_string(char *str) {
 				ssd1306_send_data(0x00);  // Empty column for space
 			}
 		}
-
 		// After each character, move to the next column
 		ssd1306_next_line();
 		str++;
